@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T-Shirt Size Tracker</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { max-width: 720px; margin: 24px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }
+    h1 { margin-bottom: 4px; }
+    .sub { color: #64748b; margin-top: 0; margin-bottom: 20px; font-size: 0.95rem; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    form { display: grid; grid-template-columns: 1fr 120px 1fr auto; gap: 8px; }
+    @media (max-width: 600px) { form { grid-template-columns: 1fr; } }
+    input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.95rem; }
+    button { background: #ea580c; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: #c2410c; }
+    .summary { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; padding: 6px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e2e8f0; }
+    th { font-size: 0.8rem; text-transform: uppercase; color: #64748b; }
+    .del-btn { background: #ef4444; padding: 6px 10px; font-size: 0.8rem; }
+    .del-btn:hover { background: #dc2626; }
+  </style>
+</head>
+<body>
+  <h1>T-Shirt Size Tracker</h1>
+  <p class="sub">All updates save automatically.</p>
+
+  <div class="card">
+    <form id="shirtForm">
+      <input id="name" type="text" placeholder="Name" required />
+      <select id="size" required>
+        <option value="">Size</option>
+        <option>Kids S</option>
+        <option>Kids M</option>
+        <option>Kids L</option>
+        <option>XS</option>
+        <option>S</option>
+        <option>M</option>
+        <option>L</option>
+        <option>XL</option>
+        <option>2XL</option>
+        <option>3XL</option>
+      </select>
+      <input id="notes" type="text" placeholder="Notes (optional)" />
+      <button type="submit">Add</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <strong>Total: <span id="totalCount">0</span></strong>
+    <div id="summary" class="summary" style="margin-top: 10px;"></div>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Size</th>
+          <th>Notes</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="list"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const SIZES = ['Kids S', 'Kids M', 'Kids L', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    async function loadShirts() {
+      const res = await fetch('/api/shirts');
+      const rows = await res.json();
+      render(rows);
+    }
+
+    function render(rows) {
+      document.getElementById('totalCount').textContent = rows.length;
+
+      // Tally by size
+      const counts = {};
+      rows.forEach(r => counts[r.size] = (counts[r.size] || 0) + 1);
+      document.getElementById('summary').innerHTML = SIZES
+        .filter(s => counts[s])
+        .map(s => `<span class="badge">${s}: ${counts[s]}</span>`)
+        .join('') || '<span style="color:#64748b;font-size:0.9rem;">No sizes added yet.</span>';
+
+      // Render rows
+      document.getElementById('list').innerHTML = rows.map(r => `
+        <tr>
+          <td>${escapeHtml(r.name)}</td>
+          <td>
+            <select onchange="updateSize(${r.id}, this.value)">
+              ${SIZES.map(s => `<option value="${s}" ${s === r.size ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+          <td>${escapeHtml(r.notes || '')}</td>
+          <td><button class="del-btn" onclick="deleteRow(${r.id})">Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('shirtForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name').value;
+      const size = document.getElementById('size').value;
+      const notes = document.getElementById('notes').value;
+
+      await fetch('/api/shirts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, size, notes })
+      });
+
+      e.target.reset();
+      loadShirts();
+    });
+
+    async function updateSize(id, size) {
+      await fetch(`/api/shirts/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ size })
+      });
+      loadShirts();
+    }
+
+    async function deleteRow(id) {
+      await fetch(`/api/shirts/${id}`, { method: 'DELETE' });
+      loadShirts();
+    }
+
+    loadShirts();
+  </script>
+</body>
+</html>
