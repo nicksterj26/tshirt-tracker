@@ -21,22 +21,22 @@ const pool = new Pool({
 });
 
 const INITIAL_MEMBERS = [
-  { name: 'Nikko Jocson', size: 'M', qty: 1, notes: 'Organizer • nicksterj26@gmail.com' },
-  { name: 'Dayana', size: 'M', qty: 1, notes: 'dayana.ortizgaribaldi@gmail.com' },
-  { name: 'Tita Maisa', size: 'M', qty: 1, notes: 'isabel@yuvien.co' },
-  { name: 'Jigger', size: 'M', qty: 1, notes: 'jiggerenriquez01@gmail.com' },
-  { name: 'Jojo', size: 'M', qty: 1, notes: 'jojonrqz@gmail.com' },
-  { name: 'Mayana Jocson', size: 'M', qty: 1, notes: '' },
-  { name: 'Nicole Miner', size: 'M', qty: 1, notes: 'nicoleminer11@gmail.com' },
-  { name: 'Nikko Jocson II', size: 'M', qty: 1, notes: '' },
-  { name: 'Tita Carla', size: 'M', qty: 1, notes: 'Optional • carlanrqz@yahoo.com' },
-  { name: 'Ygoy', size: 'M', qty: 1, notes: 'Optional • eric.salonga98@gmail.com' },
-  { name: 'Erica', size: 'M', qty: 1, notes: 'Optional • ericasalonga319@gmail.com' },
-  { name: 'Jello', size: 'M', qty: 1, notes: 'Optional • jellonrqz@gmail.com' },
-  { name: 'Jaffy', size: 'M', qty: 1, notes: 'Optional • jrfenriquez@gmail.com' },
-  { name: 'Ryan', size: 'M', qty: 1, notes: 'Optional • minerryan3@gmail.com' },
-  { name: 'Tito Deck', size: 'M', qty: 1, notes: 'Optional • starsky52@yahoo.com' },
-  { name: 'Katerina', size: 'M', qty: 1, notes: '' },
+  { name: 'Nikko Jocson', size: '', qty: 1, notes: 'Organizer • nicksterj26@gmail.com' },
+  { name: 'Dayana', size: '', qty: 1, notes: 'dayana.ortizgaribaldi@gmail.com' },
+  { name: 'Tita Maisa', size: '', qty: 1, notes: 'isabel@yuvien.co' },
+  { name: 'Jigger', size: '', qty: 1, notes: 'jiggerenriquez01@gmail.com' },
+  { name: 'Jojo', size: '', qty: 1, notes: 'jojonrqz@gmail.com' },
+  { name: 'Mayana Jocson', size: '', qty: 1, notes: '' },
+  { name: 'Nicole Miner', size: '', qty: 1, notes: 'nicoleminer11@gmail.com' },
+  { name: 'Nikko Jocson II', size: '', qty: 1, notes: '' },
+  { name: 'Tita Carla', size: '', qty: 1, notes: 'Optional • carlanrqz@yahoo.com' },
+  { name: 'Ygoy', size: '', qty: 1, notes: 'Optional • eric.salonga98@gmail.com' },
+  { name: 'Erica', size: '', qty: 1, notes: 'Optional • ericasalonga319@gmail.com' },
+  { name: 'Jello', size: '', qty: 1, notes: 'Optional • jellonrqz@gmail.com' },
+  { name: 'Jaffy', size: '', qty: 1, notes: 'Optional • jrfenriquez@gmail.com' },
+  { name: 'Ryan', size: '', qty: 1, notes: 'Optional • minerryan3@gmail.com' },
+  { name: 'Tito Deck', size: '', qty: 1, notes: 'Optional • starsky52@yahoo.com' },
+  { name: 'Katerina', size: '', qty: 1, notes: '' },
 ];
 
 const INITIAL_CLUES = [
@@ -62,16 +62,14 @@ async function initDB() {
     CREATE TABLE IF NOT EXISTS shirts (
       id SERIAL PRIMARY KEY,
       name TEXT NOT NULL,
-      size TEXT NOT NULL,
+      size TEXT NOT NULL DEFAULT '',
       qty INTEGER NOT NULL DEFAULT 1,
       notes TEXT DEFAULT '',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
   `);
 
-  await pool.query(`
-    ALTER TABLE shirts ADD COLUMN IF NOT EXISTS qty INTEGER NOT NULL DEFAULT 1;
-  `);
+  await pool.query(`ALTER TABLE shirts ADD COLUMN IF NOT EXISTS qty INTEGER NOT NULL DEFAULT 1;`);
 
   const shirtCount = await pool.query('SELECT COUNT(*)::int AS count FROM shirts');
   if (shirtCount.rows[0].count === 0) {
@@ -82,6 +80,13 @@ async function initDB() {
       );
     }
     console.log(`Seeded ${INITIAL_MEMBERS.length} initial family members.`);
+  } else {
+    // One-time reset if every row is still the old pre-loaded default 'M'
+    const nonM = await pool.query("SELECT COUNT(*)::int AS count FROM shirts WHERE size != 'M'");
+    if (nonM.rows[0].count === 0) {
+      await pool.query("UPDATE shirts SET size = ''");
+      console.log('Cleared old default M sizes to blank.');
+    }
   }
 
   // 2. Ice Breaker Clues table
@@ -118,15 +123,15 @@ app.get('/api/shirts', async (req, res) => {
 });
 
 app.post('/api/shirts', async (req, res) => {
-  const { name, size, qty = 1, notes = '' } = req.body;
-  if (!name || !size) {
-    return res.status(400).json({ error: 'Name and size are required' });
+  const { name, size = '', qty = 1, notes = '' } = req.body;
+  if (!name || !name.trim()) {
+    return res.status(400).json({ error: 'Name is required' });
   }
   const safeQty = Math.max(1, parseInt(qty, 10) || 1);
   try {
     const result = await pool.query(
       'INSERT INTO shirts (name, size, qty, notes) VALUES ($1, $2, $3, $4) RETURNING *',
-      [name.trim(), size, safeQty, notes.trim()]
+      [name.trim(), String(size).trim(), safeQty, String(notes).trim()]
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -148,7 +153,13 @@ app.put('/api/shirts/:id', async (req, res) => {
            notes = COALESCE($4, notes)
        WHERE id = $5
        RETURNING *`,
-      [name, size, safeQty, notes, id]
+      [
+        name !== undefined ? name : null,
+        size !== undefined ? size : null,
+        safeQty,
+        notes !== undefined ? notes : null,
+        id,
+      ]
     );
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Entry not found' });
