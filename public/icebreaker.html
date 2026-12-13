@@ -1,1 +1,725 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enriquez Family Reunion — Guess Whose Family Member Is That?</title>
+  <style>
+    :root {
+      --bg-base: #1f1108;
+      --bg-glow-1: rgba(249, 115, 22, 0.22);
+      --bg-glow-2: rgba(251, 146, 60, 0.16);
+      --surface: #fffbf5;
+      --surface-tint: #fff2e2;
+      --ink: #1f140d;
+      --ink-muted: #6b4c35;
+      --orange-deep: #c2410c;
+      --orange-main: #ea580c;
+      --orange-bright: #fb923c;
+      --amber-light: #fdba74;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --line: rgba(194, 65, 12, 0.12);
+      --glass-border: rgba(251, 146, 60, 0.24);
+      --shadow-card: 0 24px 60px -15px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(251, 146, 60, 0.14);
+      --shadow-soft: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(ellipse 72% 48% at 15% 6%, var(--bg-glow-1), transparent 65%),
+        radial-gradient(ellipse 68% 48% at 88% 90%, var(--bg-glow-2), transparent 65%),
+        linear-gradient(180deg, rgba(251, 146, 60, 0.03) 0%, transparent 100%);
+      color: var(--surface);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1.25rem 3.5rem;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .top-progress-wrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      z-index: 50;
+    }
+
+    .top-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--orange-main), var(--amber-light));
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .header {
+      text-align: center;
+      max-width: 720px;
+      margin-bottom: 1.5rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.38rem 0.95rem;
+      border-radius: 999px;
+      background: rgba(249, 115, 22, 0.16);
+      border: 1px solid rgba(251, 146, 60, 0.38);
+      color: var(--amber-light);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.85rem;
+    }
+
+    .header h1 {
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: clamp(2rem, 4.4vw, 2.95rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+      color: var(--surface);
+      margin-bottom: 0.5rem;
+    }
+
+    .header h1 em {
+      font-style: italic;
+      color: var(--orange-bright);
+    }
+
+    .header p {
+      font-size: 0.98rem;
+      color: rgba(255, 251, 245, 0.75);
+    }
+
+    .step-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.45rem;
+      max-width: 760px;
+      margin-bottom: 1.5rem;
+    }
+
+    .step-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 146, 60, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 251, 245, 0.75);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .step-btn:hover {
+      background: rgba(249, 115, 22, 0.22);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .step-btn.is-active {
+      background: var(--orange-bright);
+      border-color: var(--orange-bright);
+      color: var(--ink);
+      box-shadow: 0 4px 14px rgba(251, 146, 60, 0.45);
+    }
+
+    .step-btn.is-revealed:not(.is-active) {
+      background: rgba(5, 150, 105, 0.25);
+      border-color: rgba(167, 243, 208, 0.45);
+      color: #a7f3d0;
+    }
+
+    .arena {
+      width: 100%;
+      max-width: 760px;
+    }
+
+    .card {
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 24px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.9rem 1.75rem;
+      background: var(--surface-tint);
+      border-bottom: 1px solid var(--line);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .meta-badge {
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      color: var(--orange-deep);
+    }
+
+    .card-content {
+      padding: 2.5rem 2.25rem 2rem;
+      text-align: center;
+    }
+
+    .clue-quote {
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: clamp(1.3rem, 2.6vw, 1.75rem);
+      line-height: 1.48;
+      color: var(--ink);
+      min-height: 124px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .clue-quote.is-transitioning {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(194, 65, 12, 0.18), transparent);
+      margin: 1.75rem 0 1.5rem;
+    }
+
+    .answer-slot {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .guess-prompt {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.35rem;
+      border-radius: 999px;
+      background: var(--surface-tint);
+      color: var(--ink-muted);
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .answer-reveal {
+      background: var(--emerald-soft);
+      border: 1.5px solid var(--emerald-border);
+      color: #065f46;
+      padding: 0.85rem 2rem;
+      border-radius: 16px;
+      animation: revealPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .answer-reveal .kicker {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      margin-bottom: 0.15rem;
+    }
+
+    .answer-reveal .name {
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    @keyframes revealPop {
+      0% { opacity: 0; transform: scale(0.94) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .controls {
+      margin-top: 1.35rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 0.82rem 1.3rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--surface);
+      border: 1px solid var(--glass-border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(249, 115, 22, 0.18);
+    }
+
+    .btn-accent {
+      background: var(--orange-main);
+      color: #fff;
+      padding: 0.88rem 1.85rem;
+      font-size: 1rem;
+      box-shadow: 0 10px 22px -6px rgba(234, 88, 12, 0.6);
+    }
+
+    .btn-accent:hover {
+      background: var(--orange-deep);
+      transform: translateY(-1px);
+    }
+
+    .btn-gold {
+      background: var(--orange-bright);
+      color: var(--ink);
+      box-shadow: 0 10px 22px -6px rgba(251, 146, 60, 0.45);
+    }
+
+    .btn-gold:hover {
+      background: var(--amber-light);
+      transform: translateY(-1px);
+    }
+
+    .kbd-bar {
+      margin-top: 0.9rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: rgba(255, 251, 245, 0.52);
+    }
+
+    kbd {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 5px;
+      padding: 0.1rem 0.4rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: rgba(255, 251, 245, 0.88);
+    }
+
+    .host-toggle-row {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .host-panel {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 0.75rem;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .host-panel.is-hidden {
+      display: none;
+    }
+
+    .host-panel h2 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--orange-bright);
+      margin-bottom: 0.35rem;
+    }
+
+    .host-panel p {
+      font-size: 0.86rem;
+      color: rgba(255, 251, 245, 0.72);
+      margin-bottom: 0.85rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 185px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 146, 60, 0.25);
+      background: rgba(22, 11, 5, 0.88);
+      color: var(--surface);
+      padding: 0.9rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      margin-bottom: 0.9rem;
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--orange-bright);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-progress-wrap">
+    <div class="top-progress-fill" id="progressFill"></div>
+  </div>
+
+  <header class="header">
+    <div class="pill">Connie Reyes-Enriquez Family Reunion</div>
+    <h1>Guess <em>Whose</em> Family Member Is That?</h1>
+    <p>Listen to the clue, throw out your guesses, and reveal the mystery relative.</p>
+  </header>
+
+  <nav class="step-nav" id="stepNav" aria-label="Clue selector"></nav>
+
+  <main class="arena">
+    <article class="card">
+      <div class="card-meta">
+        <span id="clueLabel">CLUE 01</span>
+        <span class="meta-badge" id="clueCounter">1 / 14</span>
+      </div>
+
+      <div class="card-content">
+        <div class="clue-quote" id="clueText">Loading clue...</div>
+
+        <div class="divider"></div>
+
+        <div class="answer-slot" id="answerSlot">
+          <div class="guess-prompt">Who do you think this is?</div>
+        </div>
+      </div>
+    </article>
+
+    <div class="controls">
+      <button type="button" class="btn btn-secondary" id="prevBtn">← Previous</button>
+      <button type="button" class="btn btn-accent" id="revealBtn">Reveal Family Member</button>
+      <button type="button" class="btn btn-gold" id="nextBtn">Next Clue →</button>
+      <button type="button" class="btn btn-secondary" id="shuffleBtn">Shuffle</button>
+    </div>
+
+    <div class="kbd-bar">
+      Shortcuts: <kbd>Space</kbd> Reveal &nbsp;•&nbsp; <kbd>←</kbd> <kbd>→</kbd> Navigate
+    </div>
+  </main>
+
+  <div class="host-toggle-row">
+    <button type="button" class="btn btn-secondary" id="soundToggleBtn" style="padding: 0.55rem 0.95rem; font-size: 0.82rem;">
+      🔊 Sound: On
+    </button>
+    <button type="button" class="btn btn-secondary" id="togglePanelBtn" style="padding: 0.55rem 0.95rem; font-size: 0.82rem;">
+      Hide Editor for Screen Share
+    </button>
+  </div>
+
+  <section class="host-panel" id="hostPanel">
+    <h2>Clue Editor</h2>
+    <p>One entry per line using <strong>Name | Fun Fact</strong>. Click <strong>Apply Clues</strong> after editing.</p>
+    <textarea id="factsInput">Nikki | Only has one kidney after having to give up the other one.
+Dayana | Knows their favorite TV shows, movies, and songs by heart—and can recite entire episodes line for line.
+Mama Ana | Was a bartender at a top restaurant in the Philippines at 18 years old.
+Tito Jojo | Was once sent to buy patola (sponge gourd) and came home with a cucumber. After being told it was wrong, they went back to exchange it—and came back with another cucumber… three times in a row.
+Nikko | Almost became the face of Jollibee as a kid, and later performed in stage plays to help pay for part of their family home.
+Tita Carla | Once played a "Lucky 8" bingo game where the first 8 numbers called didn't match a single square on their card.
+Jigger | Accidentally had boiling water spilled on their head and face as a kid by a former relative.
+Tito Deck | Had to pause college in their 3rd year to support the family—juggling jobs at Bench, Jollibee, and Pizza Hut (where they met their spouse!) while working their way through school, before eventually landing a job in another country.
+Tita Esa | Spent 21 years at Pizza Hut—rising from crew member all the way to Restaurant General Manager (skipping Assistant Manager 1!)—before migrating overseas, working as a house cleaner, studying nursing, and becoming a Recreational Activity Officer in aged care.
+Ygoy | Has worked 17 jobs in their entire life (starting at a young age too!)—and even held down 4 jobs at the exact same time.
+Katerina | Started talking at around 5 years old—and never stopped after that.
+Tito Francis | Was the President of CUE, the drama club at La Salle Greenhills.
+Ryan | Is a youth leader at church.
+Jello | When they were 3, they rode their bike into a swimming pool thinking they were Kick Buttowski.</textarea>
+    <div class="controls" style="margin-top: 0; justify-content: flex-start;">
+      <button type="button" class="btn btn-gold" id="updateBtn">Apply Clues</button>
+    </div>
+  </section>
+
+  <script>
+    const EMBEDDED_CLUES = [
+      {
+        name: "Nikki",
+        fact: "Only has one kidney after having to give up the other one."
+      },
+      {
+        name: "Dayana",
+        fact: "Knows their favorite TV shows, movies, and songs by heart—and can recite entire episodes line for line."
+      },
+      {
+        name: "Mama Ana",
+        fact: "Was a bartender at a top restaurant in the Philippines at 18 years old."
+      },
+      {
+        name: "Tito Jojo",
+        fact: "Was once sent to buy patola (sponge gourd) and came home with a cucumber. After being told it was wrong, they went back to exchange it—and came back with another cucumber… three times in a row."
+      },
+      {
+        name: "Nikko",
+        fact: "Almost became the face of Jollibee as a kid, and later performed in stage plays to help pay for part of their family home."
+      },
+      {
+        name: "Tita Carla",
+        fact: "Once played a \"Lucky 8\" bingo game where the first 8 numbers called didn't match a single square on their card."
+      },
+      {
+        name: "Jigger",
+        fact: "Accidentally had boiling water spilled on their head and face as a kid by a former relative."
+      },
+      {
+        name: "Tito Deck",
+        fact: "Had to pause college in their 3rd year to support the family—juggling jobs at Bench, Jollibee, and Pizza Hut (where they met their spouse!) while working their way through school, before eventually landing a job in another country."
+      },
+      {
+        name: "Tita Esa",
+        fact: "Spent 21 years at Pizza Hut—rising from crew member all the way to Restaurant General Manager (skipping Assistant Manager 1!)—before migrating overseas, working as a house cleaner, studying nursing, and becoming a Recreational Activity Officer in aged care."
+      },
+      {
+        name: "Ygoy",
+        fact: "Has worked 17 jobs in their entire life (starting at a young age too!)—and even held down 4 jobs at the exact same time."
+      },
+      {
+        name: "Katerina",
+        fact: "Started talking at around 5 years old—and never stopped after that."
+      },
+      {
+        name: "Tito Francis",
+        fact: "Was the President of CUE, the drama club at La Salle Greenhills."
+      },
+      {
+        name: "Ryan",
+        fact: "Is a youth leader at church."
+      },
+      {
+        name: "Jello",
+        fact: "When they were 3, they rode their bike into a swimming pool thinking they were Kick Buttowski."
+      }
+    ];
+
+    let clues = EMBEDDED_CLUES.map(item => ({ ...item }));
+    let currentIndex = 0;
+    let isRevealed = false;
+    let revealedIndices = new Set();
+    let panelVisible = true;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playChimeTone(freq, startTime, duration, volume = 0.14) {
+      const osc = audioCtx.createOscillator();
+      const overtone = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      overtone.type = 'triangle';
+
+      osc.frequency.setValueAtTime(freq, startTime);
+      overtone.frequency.setValueAtTime(freq * 2, startTime);
+
+      const overtoneGain = audioCtx.createGain();
+      overtoneGain.gain.setValueAtTime(0.2, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc.connect(gain);
+      overtone.connect(overtoneGain);
+      overtoneGain.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(startTime);
+      overtone.start(startTime);
+      osc.stop(startTime + duration + 0.03);
+      overtone.stop(startTime + duration + 0.03);
+    }
+
+    function playRevealSound() {
+      if (!soundEnabled) return;
+
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const now = audioCtx.currentTime;
+      playChimeTone(523.25, now, 0.28, 0.12);
+      playChimeTone(659.25, now + 0.09, 0.28, 0.12);
+      playChimeTone(783.99, now + 0.18, 0.34, 0.14);
+      playChimeTone(1046.50, now + 0.28, 0.65, 0.16);
+    }
+
+    function parseFacts(rawText) {
+      return rawText
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.includes('|'))
+        .map(line => {
+          const [name, ...rest] = line.split('|');
+          return { name: name.trim(), fact: rest.join('|').trim() };
+        });
+    }
+
+    function renderSteps() {
+      const nav = document.getElementById('stepNav');
+      nav.innerHTML = '';
+      clues.forEach((_, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'step-btn';
+        if (idx === currentIndex) btn.classList.add('is-active');
+        else if (revealedIndices.has(idx)) btn.classList.add('is-revealed');
+        btn.textContent = idx + 1;
+        btn.onclick = () => goToClue(idx);
+        nav.appendChild(btn);
+      });
+    }
+
+    function renderCard(animateText = false) {
+      if (!clues.length) return;
+      const item = clues[currentIndex];
+      const numPadded = String(currentIndex + 1).padStart(2, '0');
+
+      document.getElementById('clueLabel').textContent = `CLUE ${numPadded}`;
+      document.getElementById('clueCounter').textContent = `${currentIndex + 1} / ${clues.length}`;
+      document.getElementById('progressFill').style.width = `${((currentIndex + 1) / clues.length) * 100}%`;
+
+      const quoteEl = document.getElementById('clueText');
+      if (animateText) {
+        quoteEl.classList.add('is-transitioning');
+        setTimeout(() => {
+          quoteEl.textContent = `“${item.fact}”`;
+          quoteEl.classList.remove('is-transitioning');
+        }, 110);
+      } else {
+        quoteEl.textContent = `“${item.fact}”`;
+      }
+
+      const slot = document.getElementById('answerSlot');
+      if (isRevealed) {
+        slot.innerHTML = `
+          <div class="answer-reveal">
+            <div class="kicker">Family Member</div>
+            <div class="name">${item.name}</div>
+          </div>`;
+      } else {
+        slot.innerHTML = `<div class="guess-prompt">Who do you think this is?</div>`;
+      }
+
+      renderSteps();
+    }
+
+    function goToClue(index) {
+      currentIndex = (index + clues.length) % clues.length;
+      isRevealed = revealedIndices.has(currentIndex);
+      renderCard(true);
+    }
+
+    function revealCurrent() {
+      const wasAlreadyRevealed = isRevealed;
+      isRevealed = true;
+      revealedIndices.add(currentIndex);
+      renderCard(false);
+      if (!wasAlreadyRevealed) {
+        playRevealSound();
+      }
+    }
+
+    function applyClues() {
+      const parsed = parseFacts(document.getElementById('factsInput').value);
+      if (!parsed.length) return alert('Please add at least one line using: Name | Fun Fact');
+      clues = parsed;
+      currentIndex = 0;
+      isRevealed = false;
+      revealedIndices.clear();
+      renderCard(true);
+    }
+
+    document.getElementById('prevBtn').onclick = () => goToClue(currentIndex - 1);
+    document.getElementById('nextBtn').onclick = () => goToClue(currentIndex + 1);
+    document.getElementById('revealBtn').onclick = revealCurrent;
+    document.getElementById('updateBtn').onclick = applyClues;
+
+    document.getElementById('shuffleBtn').onclick = () => {
+      for (let i = clues.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [clues[i], clues[j]] = [clues[j], clues[i]];
+      }
+      currentIndex = 0;
+      isRevealed = false;
+      revealedIndices.clear();
+      renderCard(true);
+    };
+
+    document.getElementById('soundToggleBtn').onclick = () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊 Sound: On' : '🔇 Sound: Muted';
+    };
+
+    document.getElementById('togglePanelBtn').onclick = () => {
+      panelVisible = !panelVisible;
+      document.getElementById('hostPanel').classList.toggle('is-hidden', !panelVisible);
+      document.getElementById('togglePanelBtn').textContent = panelVisible
+        ? 'Hide Editor for Screen Share'
+        : 'Show Editor';
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement.tagName === 'TEXTAREA') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        revealCurrent();
+      } else if (e.code === 'ArrowRight') {
+        goToClue(currentIndex + 1);
+      } else if (e.code === 'ArrowLeft') {
+        goToClue(currentIndex - 1);
+      }
+    });
+
+    renderCard(false);
+  </script>
+</body>
+</html>
