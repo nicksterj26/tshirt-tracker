@@ -3,58 +3,672 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>T-Shirt Size Tracker</title>
+  <title>Enriquez Family Reunion — T-Shirt Size Tracker</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { max-width: 720px; margin: 24px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }
-    h1 { margin-bottom: 4px; }
-    .sub { color: #64748b; margin-top: 0; margin-bottom: 20px; font-size: 0.95rem; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-    form { display: grid; grid-template-columns: 1fr 120px 1fr auto; gap: 8px; }
-    @media (max-width: 600px) { form { grid-template-columns: 1fr; } }
-    input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.95rem; }
-    button { background: #ea580c; color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button:hover { background: #c2410c; }
-    .summary-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .export-btn { background: #0f172a; padding: 7px 12px; font-size: 0.85rem; }
-    .export-btn:hover { background: #334155; }
-    .summary { display: flex; flex-wrap: wrap; gap: 8px; }
-    .badge { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; padding: 6px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e2e8f0; }
-    th { font-size: 0.8rem; text-transform: uppercase; color: #64748b; }
-    .del-btn { background: #ef4444; padding: 6px 10px; font-size: 0.8rem; }
-    .del-btn:hover { background: #dc2626; }
+    :root {
+      --bg-base: #1f1108;
+      --bg-glow-1: rgba(249, 115, 22, 0.22);
+      --bg-glow-2: rgba(251, 146, 60, 0.16);
+      --surface: #fffbf5;
+      --surface-tint: #fff2e2;
+      --ink: #1f140d;
+      --ink-muted: #6b4c35;
+      --orange-deep: #c2410c;
+      --orange-main: #ea580c;
+      --orange-bright: #fb923c;
+      --amber-light: #fdba74;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --danger: #dc2626;
+      --line: rgba(194, 65, 12, 0.14);
+      --glass-border: rgba(251, 146, 60, 0.24);
+      --shadow-card: 0 24px 60px -15px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(251, 146, 60, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(ellipse 72% 48% at 15% 6%, var(--bg-glow-1), transparent 65%),
+        radial-gradient(ellipse 68% 48% at 88% 90%, var(--bg-glow-2), transparent 65%),
+        linear-gradient(180deg, rgba(251, 146, 60, 0.03) 0%, transparent 100%);
+      color: var(--surface);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1.25rem 3.5rem;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .header {
+      text-align: center;
+      max-width: 860px;
+      margin-bottom: 1.5rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.38rem 0.95rem;
+      border-radius: 999px;
+      background: rgba(249, 115, 22, 0.16);
+      border: 1px solid rgba(251, 146, 60, 0.38);
+      color: var(--amber-light);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.85rem;
+    }
+
+    .header h1 {
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: clamp(2rem, 4.4vw, 2.85rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+      color: var(--surface);
+      margin-bottom: 0.45rem;
+    }
+
+    .header h1 em {
+      font-style: italic;
+      color: var(--orange-bright);
+    }
+
+    .header p {
+      font-size: 0.98rem;
+      color: rgba(255, 251, 245, 0.75);
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    .summary-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 1.2rem 1.4rem;
+    }
+
+    .summary-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .summary-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--amber-light);
+    }
+
+    .total-pill {
+      background: var(--orange-bright);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+    }
+
+    .size-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+      gap: 0.55rem;
+    }
+
+    .size-box {
+      background: rgba(22, 11, 5, 0.65);
+      border: 1px solid rgba(251, 146, 60, 0.2);
+      border-radius: 12px;
+      padding: 0.65rem 0.5rem;
+      text-align: center;
+    }
+
+    .size-box .sz-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: rgba(255, 251, 245, 0.65);
+      margin-bottom: 0.15rem;
+    }
+
+    .size-box .sz-count {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--orange-bright);
+    }
+
+    .card {
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 24px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .card-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1rem 1.5rem;
+      background: var(--surface-tint);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .search-input {
+      flex: 1 1 220px;
+      max-width: 340px;
+      padding: 0.62rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      font-size: 0.9rem;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--orange-main);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .save-status {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--emerald);
+    }
+
+    .add-bar {
+      display: grid;
+      grid-template-columns: 1.5fr 0.9fr 0.6fr 1.6fr auto;
+      gap: 0.55rem;
+      padding: 1.1rem 1.5rem;
+      border-bottom: 1px solid var(--line);
+      background: #fffdf9;
+    }
+
+    @media (max-width: 760px) {
+      .add-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+      .add-bar .add-submit {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .field-input,
+    .field-select {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid rgba(194, 65, 12, 0.22);
+      background: #fff;
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    .field-input:focus,
+    .field-select:focus {
+      outline: none;
+      border-color: var(--orange-main);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      background: #fdf6ec;
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    td {
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(251, 146, 60, 0.05);
+    }
+
+    .cell-input,
+    .cell-select {
+      width: 100%;
+      padding: 0.45rem 0.6rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    .cell-input:hover,
+    .cell-select:hover {
+      border-color: rgba(194, 65, 12, 0.2);
+      background: #fff;
+    }
+
+    .cell-input:focus,
+    .cell-select:focus {
+      outline: none;
+      border-color: var(--orange-main);
+      background: #fff;
+    }
+
+    .cell-qty {
+      width: 72px;
+      text-align: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 0.62rem 1rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: all 0.14s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--orange-main);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--orange-deep);
+    }
+
+    .btn-light {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid rgba(194, 65, 12, 0.22);
+    }
+
+    .btn-light:hover {
+      background: var(--surface-tint);
+    }
+
+    .btn-del {
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 0.4rem 0.65rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .btn-del:hover {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.25rem 1rem;
+      color: var(--ink-muted);
+      font-size: 0.95rem;
+    }
   </style>
 </head>
 <body>
-  <h1>T-Shirt Size Tracker</h1>
-  <p class="sub">All updates save automatically.</p>
 
-  <div class="card">
-    <form id="shirtForm">
-      <input id="name" type="text" placeholder="Name" required />
-      <select id="size" required>
-        <option value="">Size</option>
-        <option>Kids S</option>
-        <option>Kids M</option>
-        <option>Kids L</option>
-        <option>XS</option>
-        <option>S</option>
-        <option>M</option>
-        <option>L</option>
-        <option>XL</option>
-        <option>2XL</option>
-        <option>3XL</option>
-      </select>
-      <input id="notes" type="text" placeholder="Notes (optional)" />
-      <button type="submit">Add</button>
-    </form>
-  </div>
+  <header class="header">
+    <div class="pill">Connie Reyes-Enriquez Family Reunion</div>
+    <h1>Reunion <em>T-Shirt</em> Size Tracker</h1>
+    <p>Update sizes and quantities for everyone—all changes save automatically.</p>
+  </header>
 
-  <div class="card">
-    <div class="summary-header">
-      <strong>Total: <span id="totalCount">0</span></strong>
-      <button type="button" class="export-btn" onclick="exportCSV()">Export CSV</button>
-    </div>
-    <div id="summary" class="summary" style="margin-top: 10px;"></div>
+  <main class="wrap">
+    <section class="summary-card" aria-label="T-shirt size summary">
+      <div class="summary-top">
+        <span class="summary-title">Size Breakdown</span>
+        <span class="total-pill" id="totalShirtsBadge">Total Shirts: 0</span>
+      </div>
+      <div class="size-grid" id="sizeGrid"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-toolbar">
+        <input
+          type="search"
+          class="search-input"
+          id="searchInput"
+          placeholder="Search name, size, email, or notes..."
+          aria-label="Search family members"
+        />
+        <div class="toolbar-actions">
+          <span class="save-status" id="saveStatus">All changes saved</span>
+          <button type="button" class="btn btn-light" id="exportCsvBtn">Export CSV</button>
+        </div>
+      </div>
+
+      <form class="add-bar" id="addRowForm">
+        <input
+          type="text"
+          class="field-input"
+          id="newName"
+          placeholder="Family Member Name"
+          required
+        />
+        <select class="field-select" id="newSize" aria-label="T-Shirt Size">
+          <option value="XS">XS</option>
+          <option value="S">S</option>
+          <option value="M" selected>M</option>
+          <option value="L">L</option>
+          <option value="XL">XL</option>
+          <option value="2XL">2XL</option>
+          <option value="3XL">3XL</option>
+        </select>
+        <input
+          type="number"
+          class="field-input"
+          id="newQty"
+          min="1"
+          max="99"
+          value="1"
+          aria-label="Quantity"
+        />
+        <input
+          type="text"
+          class="field-input"
+          id="newNotes"
+          placeholder="Notes (email, optional, group)"
+        />
+        <button type="submit" class="btn btn-primary add-submit">+ Add</button>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 24%;">Family Member</th>
+              <th style="width: 15%;">Size</th>
+              <th style="width: 11%;">Qty</th>
+              <th style="width: 42%;">Notes</th>
+              <th style="width: 8%;"></th>
+            </tr>
+          </thead>
+          <tbody id="trackerBody"></tbody>
+        </table>
+        <div class="empty-state" id="emptyState" style="display: none;">
+          No matching entries found. Add someone above or clear your search.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
+    let entries = [];
+    const saveTimers = {};
+
+    function setStatus(text) {
+      document.getElementById('saveStatus').textContent = text;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    async function loadEntries() {
+      setStatus('Loading...');
+      const res = await fetch('/api/shirts');
+      entries = await res.json();
+      renderTable();
+      setStatus('All changes saved');
+    }
+
+    async function saveEntry(id, payload) {
+      setStatus('Saving...');
+      await fetch(`/api/shirts/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      setStatus('All changes saved');
+    }
+
+    function scheduleSave(id, payload) {
+      setStatus('Saving...');
+      clearTimeout(saveTimers[id]);
+      saveTimers[id] = setTimeout(() => saveEntry(id, payload), 400);
+    }
+
+    function renderSummary() {
+      const counts = Object.fromEntries(SIZES.map(sz => [sz, 0]));
+      let grandTotal = 0;
+
+      entries.forEach(item => {
+        const q = Math.max(0, Number(item.qty) || 1);
+        if (counts[item.size] !== undefined) {
+          counts[item.size] += q;
+        }
+        grandTotal += q;
+      });
+
+      document.getElementById('totalShirtsBadge').textContent = `Total Shirts: ${grandTotal}`;
+
+      const grid = document.getElementById('sizeGrid');
+      grid.innerHTML = SIZES.map(sz => `
+        <div class="size-box">
+          <div class="sz-label">${sz}</div>
+          <div class="sz-count">${counts[sz]}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderTable() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = entries.filter(item =>
+        (item.name || '').toLowerCase().includes(query) ||
+        (item.size || '').toLowerCase().includes(query) ||
+        (item.notes || '').toLowerCase().includes(query)
+      );
+
+      const tbody = document.getElementById('trackerBody');
+      const empty = document.getElementById('emptyState');
+
+      if (!filtered.length) {
+        tbody.innerHTML = '';
+        empty.style.display = 'block';
+        renderSummary();
+        return;
+      }
+
+      empty.style.display = 'none';
+      tbody.innerHTML = filtered.map(item => `
+        <tr data-id="${item.id}">
+          <td>
+            <input
+              type="text"
+              class="cell-input name-input"
+              value="${escapeHtml(item.name)}"
+              aria-label="Name for ${escapeHtml(item.name)}"
+            />
+          </td>
+          <td>
+            <select class="cell-select size-select" aria-label="Size for ${escapeHtml(item.name)}">
+              ${SIZES.map(sz => `<option value="${sz}" ${item.size === sz ? 'selected' : ''}>${sz}</option>`).join('')}
+            </select>
+          </td>
+          <td>
+            <input
+              type="number"
+              class="cell-input cell-qty qty-input"
+              min="1"
+              max="99"
+              value="${item.qty || 1}"
+              aria-label="Quantity for ${escapeHtml(item.name)}"
+            />
+          </td>
+          <td>
+            <input
+              type="text"
+              class="cell-input notes-input"
+              value="${escapeHtml(item.notes || '')}"
+              placeholder="Add note..."
+              aria-label="Notes for ${escapeHtml(item.name)}"
+            />
+          </td>
+          <td>
+            <button type="button" class="btn-del" title="Remove row" aria-label="Remove ${escapeHtml(item.name)}">✕</button>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('tr').forEach(row => {
+        const id = Number(row.dataset.id);
+        const entry = entries.find(e => e.id === id);
+        if (!entry) return;
+
+        row.querySelector('.name-input').addEventListener('input', e => {
+          entry.name = e.target.value;
+          scheduleSave(id, { name: entry.name });
+        });
+
+        row.querySelector('.size-select').addEventListener('change', e => {
+          entry.size = e.target.value;
+          renderSummary();
+          saveEntry(id, { size: entry.size });
+        });
+
+        row.querySelector('.qty-input').addEventListener('input', e => {
+          entry.qty = Math.max(1, parseInt(e.target.value, 10) || 1);
+          renderSummary();
+          scheduleSave(id, { qty: entry.qty });
+        });
+
+        row.querySelector('.notes-input').addEventListener('input', e => {
+          entry.notes = e.target.value;
+          scheduleSave(id, { notes: entry.notes });
+        });
+
+        row.querySelector('.btn-del').addEventListener('click', async () => {
+          setStatus('Removing...');
+          await fetch(`/api/shirts/${id}`, { method: 'DELETE' });
+          entries = entries.filter(e => e.id !== id);
+          renderTable();
+          setStatus('All changes saved');
+        });
+      });
+
+      renderSummary();
+    }
+
+    document.getElementById('addRowForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const nameInput = document.getElementById('newName');
+      const sizeSelect = document.getElementById('newSize');
+      const qtyInput = document.getElementById('newQty');
+      const notesInput = document.getElementById('newNotes');
+
+      const name = nameInput.value.trim();
+      if (!name) return;
+
+      setStatus('Adding...');
+      const res = await fetch('/api/shirts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          size: sizeSelect.value,
+          qty: Math.max(1, parseInt(qtyInput.value, 10) || 1),
+          notes: notesInput.value.trim()
+        })
+      });
+
+      const created = await res.json();
+      entries.push(created);
+
+      nameInput.value = '';
+      qtyInput.value = '1';
+      notesInput.value = '';
+      renderTable();
+      setStatus('All changes saved');
+      nameInput.focus();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const rows = [['Family Member', 'T-Shirt Size', 'Quantity', 'Notes']];
+      entries.forEach(item => {
+        rows.push([item.name, item.size, item.qty || 1, item.notes || '']);
+      });
+      const csvContent = rows
+        .map(r => r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'enriquez-reunion-tshirt-sizes.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    loadEntries();
+  </script>
+</body>
+</html>
