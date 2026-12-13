@@ -53,4 +53,90 @@ async function initDB() {
 
   // Safely add qty column if table was created earlier without it
   await pool.query(`
-    ALTER TABLE shirts ADD COLUMN IF NOT EXISTS qty
+    ALTER TABLE shirts ADD COLUMN IF NOT EXISTS qty INTEGER NOT NULL DEFAULT 1;
+  `);
+
+  const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM shirts');
+  if (rows[0].count === 0) {
+    for (const m of INITIAL_MEMBERS) {
+      await pool.query(
+        'INSERT INTO shirts (name, size, qty, notes) VALUES ($1, $2, $3, $4)',
+        [m.name, m.size, m.qty, m.notes]
+      );
+    }
+    console.log(`Seeded ${INITIAL_MEMBERS.length} initial family members.`);
+  }
+}
+
+app.get('/api/shirts', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM shirts ORDER BY id ASC');
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to load entries' });
+  }
+});
+
+app.post('/api/shirts', async (req, res) => {
+  const { name, size, qty = 1, notes = '' } = req.body;
+  if (!name || !size) {
+    return res.status(400).json({ error: 'Name and size are required' });
+  }
+  const safeQty = Math.max(1, parseInt(qty, 10) || 1);
+  try {
+    const result = await pool.query(
+      'INSERT INTO shirts (name, size, qty, notes) VALUES ($1, $2, $3, $4) RETURNING *',
+      [name.trim(), size, safeQty, notes.trim()]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to save entry' });
+  }
+});
+
+app.put('/api/shirts/:id', async (req, res) => {
+  const { id } = req.params;
+  const { name, size, qty, notes } = req.body;
+  const safeQty = qty !== undefined ? Math.max(1, parseInt(qty, 10) || 1) : null;
+  try {
+    const result = await pool.query(
+      `UPDATE shirts
+       SET name = COALESCE($1, name),
+           size = COALESCE($2, size),
+           qty = COALESCE($3, qty),
+           notes = COALESCE($4, notes)
+       WHERE id = $5
+       RETURNING *`,
+      [name, size, safeQty, notes, id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Entry not found' });
+    }
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to update entry' });
+  }
+});
+
+app.delete('/api/shirts/:id', async (req, res) => {
+  const { id } = req.params;
+  try {
+    await pool.query('DELETE FROM shirts WHERE id = $1', [id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to delete entry' });
+  }
+});
+
+initDB()
+  .then(() => {
+    app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+  })
+  .catch((err) => {
+    console.error('Database initialization failed:', err);
+    process.exit(1);
+  });
