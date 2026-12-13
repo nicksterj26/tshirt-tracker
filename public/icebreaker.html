@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -398,6 +397,12 @@
       outline: none;
       border-color: var(--orange-bright);
     }
+
+    .save-status {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #a7f3d0;
+    }
   </style>
 </head>
 <body>
@@ -422,7 +427,7 @@
       </div>
 
       <div class="card-content">
-        <div class="clue-quote" id="clueText">Loading clue...</div>
+        <div class="clue-quote" id="clueText">Loading clues...</div>
 
         <div class="divider"></div>
 
@@ -455,87 +460,16 @@
 
   <section class="host-panel" id="hostPanel">
     <h2>Clue Editor</h2>
-    <p>One entry per line using <strong>Name | Fun Fact</strong>. Click <strong>Apply Clues</strong> after editing.</p>
-    <textarea id="factsInput">Nikki | Only has one kidney after having to give up the other one.
-Dayana | Knows their favorite TV shows, movies, and songs by heart—and can recite entire episodes line for line.
-Mama Ana | Was a bartender at a top restaurant in the Philippines at 18 years old.
-Tito Jojo | Was once sent to buy patola (sponge gourd) and came home with a cucumber. After being told it was wrong, they went back to exchange it—and came back with another cucumber… three times in a row.
-Nikko | Almost became the face of Jollibee as a kid, and later performed in stage plays to help pay for part of their family home.
-Tita Carla | Once played a "Lucky 8" bingo game where the first 8 numbers called didn't match a single square on their card.
-Jigger | Accidentally had boiling water spilled on their head and face as a kid by a former relative.
-Tito Deck | Had to pause college in their 3rd year to support the family—juggling jobs at Bench, Jollibee, and Pizza Hut (where they met their spouse!) while working their way through school, before eventually landing a job in another country.
-Tita Esa | Spent 21 years at Pizza Hut—rising from crew member all the way to Restaurant General Manager (skipping Assistant Manager 1!)—before migrating overseas, working as a house cleaner, studying nursing, and becoming a Recreational Activity Officer in aged care.
-Ygoy | Has worked 17 jobs in their entire life (starting at a young age too!)—and even held down 4 jobs at the exact same time.
-Katerina | Started talking at around 5 years old—and never stopped after that.
-Tito Francis | Was the President of CUE, the drama club at La Salle Greenhills.
-Ryan | Is a youth leader at church.
-Jello | When they were 3, they rode their bike into a swimming pool thinking they were Kick Buttowski.</textarea>
+    <p>One entry per line using <strong>Name | Fun Fact</strong>. Click <strong>Apply &amp; Save Clues</strong> to save permanently to the database.</p>
+    <textarea id="factsInput"></textarea>
     <div class="controls" style="margin-top: 0; justify-content: flex-start;">
-      <button type="button" class="btn btn-gold" id="updateBtn">Apply Clues</button>
+      <button type="button" class="btn btn-gold" id="updateBtn">Apply &amp; Save Clues</button>
+      <span class="save-status" id="saveStatus"></span>
     </div>
   </section>
 
   <script>
-    const EMBEDDED_CLUES = [
-      {
-        name: "Nikki",
-        fact: "Only has one kidney after having to give up the other one."
-      },
-      {
-        name: "Dayana",
-        fact: "Knows their favorite TV shows, movies, and songs by heart—and can recite entire episodes line for line."
-      },
-      {
-        name: "Mama Ana",
-        fact: "Was a bartender at a top restaurant in the Philippines at 18 years old."
-      },
-      {
-        name: "Tito Jojo",
-        fact: "Was once sent to buy patola (sponge gourd) and came home with a cucumber. After being told it was wrong, they went back to exchange it—and came back with another cucumber… three times in a row."
-      },
-      {
-        name: "Nikko",
-        fact: "Almost became the face of Jollibee as a kid, and later performed in stage plays to help pay for part of their family home."
-      },
-      {
-        name: "Tita Carla",
-        fact: "Once played a \"Lucky 8\" bingo game where the first 8 numbers called didn't match a single square on their card."
-      },
-      {
-        name: "Jigger",
-        fact: "Accidentally had boiling water spilled on their head and face as a kid by a former relative."
-      },
-      {
-        name: "Tito Deck",
-        fact: "Had to pause college in their 3rd year to support the family—juggling jobs at Bench, Jollibee, and Pizza Hut (where they met their spouse!) while working their way through school, before eventually landing a job in another country."
-      },
-      {
-        name: "Tita Esa",
-        fact: "Spent 21 years at Pizza Hut—rising from crew member all the way to Restaurant General Manager (skipping Assistant Manager 1!)—before migrating overseas, working as a house cleaner, studying nursing, and becoming a Recreational Activity Officer in aged care."
-      },
-      {
-        name: "Ygoy",
-        fact: "Has worked 17 jobs in their entire life (starting at a young age too!)—and even held down 4 jobs at the exact same time."
-      },
-      {
-        name: "Katerina",
-        fact: "Started talking at around 5 years old—and never stopped after that."
-      },
-      {
-        name: "Tito Francis",
-        fact: "Was the President of CUE, the drama club at La Salle Greenhills."
-      },
-      {
-        name: "Ryan",
-        fact: "Is a youth leader at church."
-      },
-      {
-        name: "Jello",
-        fact: "When they were 3, they rode their bike into a swimming pool thinking they were Kick Buttowski."
-      }
-    ];
-
-    let clues = EMBEDDED_CLUES.map(item => ({ ...item }));
+    let clues = [];
     let currentIndex = 0;
     let isRevealed = false;
     let revealedIndices = new Set();
@@ -603,6 +537,19 @@ Jello | When they were 3, they rode their bike into a swimming pool thinking the
         });
     }
 
+    function syncTextarea() {
+      document.getElementById('factsInput').value = clues
+        .map(c => `${c.name} | ${c.fact}`)
+        .join('\n');
+    }
+
+    async function loadClues() {
+      const res = await fetch('/api/clues');
+      clues = await res.json();
+      syncTextarea();
+      renderCard(false);
+    }
+
     function renderSteps() {
       const nav = document.getElementById('stepNav');
       nav.innerHTML = '';
@@ -668,14 +615,32 @@ Jello | When they were 3, they rode their bike into a swimming pool thinking the
       }
     }
 
-    function applyClues() {
+    async function applyClues() {
       const parsed = parseFacts(document.getElementById('factsInput').value);
       if (!parsed.length) return alert('Please add at least one line using: Name | Fun Fact');
-      clues = parsed;
+
+      const status = document.getElementById('saveStatus');
+      status.textContent = 'Saving...';
+
+      const res = await fetch('/api/clues', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clues: parsed })
+      });
+
+      if (!res.ok) {
+        status.textContent = 'Failed to save.';
+        return;
+      }
+
+      clues = await res.json();
+      syncTextarea();
       currentIndex = 0;
       isRevealed = false;
       revealedIndices.clear();
       renderCard(true);
+      status.textContent = 'Saved to database!';
+      setTimeout(() => { status.textContent = ''; }, 2500);
     }
 
     document.getElementById('prevBtn').onclick = () => goToClue(currentIndex - 1);
@@ -719,7 +684,7 @@ Jello | When they were 3, they rode their bike into a swimming pool thinking the
       }
     });
 
-    renderCard(false);
+    loadClues();
   </script>
 </body>
 </html>
