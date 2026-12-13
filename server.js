@@ -8,7 +8,6 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Works with Railway internal, Railway public, and local Postgres URLs
 const dbUrl = process.env.DATABASE_URL || '';
 const isLocalOrInternal =
   !dbUrl ||
@@ -21,84 +20,37 @@ const pool = new Pool({
   ssl: isLocalOrInternal ? false : { rejectUnauthorized: false },
 });
 
-// Auto-create table on startup
+const INITIAL_MEMBERS = [
+  { name: 'Nikko Jocson', size: 'M', qty: 1, notes: 'Organizer • nicksterj26@gmail.com' },
+  { name: 'Dayana', size: 'M', qty: 1, notes: 'dayana.ortizgaribaldi@gmail.com' },
+  { name: 'Tita Maisa', size: 'M', qty: 1, notes: 'isabel@yuvien.co' },
+  { name: 'Jigger', size: 'M', qty: 1, notes: 'jiggerenriquez01@gmail.com' },
+  { name: 'Jojo', size: 'M', qty: 1, notes: 'jojonrqz@gmail.com' },
+  { name: 'Mayana Jocson', size: 'M', qty: 1, notes: '' },
+  { name: 'Nicole Miner', size: 'M', qty: 1, notes: 'nicoleminer11@gmail.com' },
+  { name: 'Nikko Jocson II', size: 'M', qty: 1, notes: '' },
+  { name: 'Tita Carla', size: 'M', qty: 1, notes: 'Optional • carlanrqz@yahoo.com' },
+  { name: 'Ygoy', size: 'M', qty: 1, notes: 'Optional • eric.salonga98@gmail.com' },
+  { name: 'Erica', size: 'M', qty: 1, notes: 'Optional • ericasalonga319@gmail.com' },
+  { name: 'Jello', size: 'M', qty: 1, notes: 'Optional • jellonrqz@gmail.com' },
+  { name: 'Jaffy', size: 'M', qty: 1, notes: 'Optional • jrfenriquez@gmail.com' },
+  { name: 'Ryan', size: 'M', qty: 1, notes: 'Optional • minerryan3@gmail.com' },
+  { name: 'Tito Deck', size: 'M', qty: 1, notes: 'Optional • starsky52@yahoo.com' },
+  { name: 'Katerina', size: 'M', qty: 1, notes: '' },
+];
+
 async function initDB() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS shirts (
       id SERIAL PRIMARY KEY,
       name TEXT NOT NULL,
       size TEXT NOT NULL,
+      qty INTEGER NOT NULL DEFAULT 1,
       notes TEXT DEFAULT '',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
   `);
-}
 
-// Get all entries
-app.get('/api/shirts', async (req, res) => {
-  try {
-    const result = await pool.query('SELECT * FROM shirts ORDER BY id ASC');
-    res.json(result.rows);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Failed to load entries' });
-  }
-});
-
-// Add a new entry
-app.post('/api/shirts', async (req, res) => {
-  const { name, size, notes = '' } = req.body;
-  if (!name || !size) {
-    return res.status(400).json({ error: 'Name and size are required' });
-  }
-  try {
-    const result = await pool.query(
-      'INSERT INTO shirts (name, size, notes) VALUES ($1, $2, $3) RETURNING *',
-      [name.trim(), size, notes.trim()]
-    );
-    res.status(201).json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Failed to save entry' });
-  }
-});
-
-// Update an entry's size or notes
-app.put('/api/shirts/:id', async (req, res) => {
-  const { id } = req.params;
-  const { size, notes } = req.body;
-  try {
-    const result = await pool.query(
-      'UPDATE shirts SET size = COALESCE($1, size), notes = COALESCE($2, notes) WHERE id = $3 RETURNING *',
-      [size, notes, id]
-    );
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Entry not found' });
-    }
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Failed to update entry' });
-  }
-});
-
-// Delete an entry
-app.delete('/api/shirts/:id', async (req, res) => {
-  const { id } = req.params;
-  try {
-    await pool.query('DELETE FROM shirts WHERE id = $1', [id]);
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Failed to delete entry' });
-  }
-});
-
-initDB()
-  .then(() => {
-    app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-  })
-  .catch((err) => {
-    console.error('Database initialization failed:', err);
-    process.exit(1);
-  });
+  // Safely add qty column if table was created earlier without it
+  await pool.query(`
+    ALTER TABLE shirts ADD COLUMN IF NOT EXISTS qty
